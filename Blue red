@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Heart Gates — Red or Blue?</title>
+  <style>
+    :root {
+      --bg: #0f0f14;
+      --card: #171721;
+      --text: #f5f5f7;
+      --muted: #a7a7b3;
+      --red: #ff4466;
+      --blue: #4aa8ff;
+      --accent: #ff7bd5;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 900px at 50% 0%, #1b1b26 0%, var(--bg) 60%);
+      overflow: hidden;
+    }
+
+    .wrap { position: relative; height: 100%; display: grid; place-items: center; }
+
+    .card {
+      width: min(680px, 92vw);
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      box-shadow: 0 20px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.08);
+      padding: 28px 22px 26px;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    h1 { margin: 6px 0 2px; font-size: clamp(20px, 4.5vw, 28px); letter-spacing: 0.2px; }
+    p { margin: 0; color: var(--muted); font-size: clamp(14px, 3.5vw, 16px); }
+
+    .cta {
+      margin: 20px auto 8px;
+      display: inline-grid;
+      place-items: center;
+      gap: 10px;
+    }
+    button.primary {
+      border: 0;
+      padding: 14px 22px;
+      font-size: clamp(16px, 4vw, 18px);
+      font-weight: 700;
+      color: #0c0c10;
+      background: linear-gradient(135deg, #ffb7d5, var(--accent));
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform .06s ease, filter .2s ease;
+    }
+    button.primary:active { transform: translateY(1px) scale(0.99); }
+
+    /* Floating hearts background */
+    .hearts { pointer-events: none; position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity .6s ease .1s; }
+    .show-hearts .hearts { opacity: 1; }
+    .heart {
+      position: absolute;
+      width: 14px; height: 14px;
+      background: radial-gradient(10px 10px at 35% 35%, #fff8, transparent), var(--accent);
+      transform: rotate(45deg);
+      box-shadow: 0 6px 18px rgba(255, 120, 180, .45);
+      animation: floatUp linear forwards;
+      border-radius: 2px;
+    }
+    .heart:before, .heart:after {
+      content: ""; position: absolute; width: 14px; height: 14px; background: var(--accent); border-radius: 50%;
+    }
+    .heart:before { left: -7px; top: 0; }
+    .heart:after  { top: -7px; left: 0; }
+
+    @keyframes floatUp {
+      0%   { transform: translateY(0) rotate(45deg) scale(.8); opacity: 0; }
+      10%  { opacity: .9; }
+      100% { transform: translateY(-120vh) rotate(45deg) scale(1.2); opacity: 0; }
+    }
+
+    /* Gate stage */
+    .stage { margin-top: 14px; display: grid; gap: 14px; }
+    .gates { display: none; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .show-gates .gates { display: grid; }
+
+    .gate {
+      position: relative;
+      padding: 18px;
+      border-radius: 22px;
+      height: 160px;
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 10px 30px rgba(0,0,0,.35);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform .2s ease;
+    }
+    .gate:active { transform: translateY(1px) scale(.99); }
+
+    .gate .label {
+      position: absolute;
+      inset: 0; display: grid; place-items: center;
+      font-weight: 900; font-size: clamp(22px, 6vw, 32px);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .gate.red { background: radial-gradient(500px 200px at 50% 120%, rgba(255,68,102,.35), transparent), linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); }
+    .gate.blue{ background: radial-gradient(500px 200px at 50% 120%, rgba(74,168,255,.35), transparent), linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); }
+
+    .hint { font-size: 13px; color: var(--muted); opacity: .9; }
+
+    /* Result modal */
+    .modal {
+      position: fixed; inset: 0; display: none; place-items: center; padding: 20px;
+      background: rgba(0,0,0,.5); backdrop-filter: blur(6px);
+    }
+    .modal.show { display: grid; }
+    .sheet {
+      width: min(560px, 92vw);
+      border-radius: 20px; padding: 22px 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow: 0 24px 60px rgba(0,0,0,.6);
+      text-align: center;
+    }
+    .msg { font-size: clamp(20px, 5vw, 26px); font-weight: 800; line-height: 1.2; margin: 6px 0 14px; }
+    .sub { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+    .row { display: grid; grid-auto-flow: column; gap: 10px; justify-content: center; }
+    .btn {
+      border: 0; padding: 12px 16px; border-radius: 12px; font-weight: 700; cursor: pointer;
+      background: #fff; color: #14141a;
+    }
+    .btn.ghost { background: transparent; color: var(--text); border: 1px solid rgba(255,255,255,.2); }
+
+    /* Tiny footer */
+    .footer { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 12px; color: #8e8e99; }
+    .footer a { color: #bfc1ff; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="card">
+      <h1>Tap to Enter</h1>
+      <p>First, tap the button. A heart gate opens… then choose <strong>RED</strong> or <strong>BLUE</strong> 💘</p>
+
+      <div class="cta">
+        <button class="primary" id="enterBtn">Open the Heart Gate</button>
+        <span class="hint">Best experienced full‑screen • Works on phone</span>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="gates" id="gates">
+          <div class="gate red" data-choice="red">
+            <div class="label">RED</div>
+          </div>
+          <div class="gate blue" data-choice="blue">
+            <div class="label">BLUE</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- floating hearts overlay -->
+      <div class="hearts" id="hearts"></div>
+
+      <div class="footer">Made with ♥ — share this page link</div>
+    </div>
+  </div>
+
+  <!-- Result modal -->
+  <div class="modal" id="modal">
+    <div class="sheet">
+      <div class="msg" id="msg">…</div>
+      <div class="sub" id="sub"></div>
+      <div class="row">
+        <button class="btn" id="againBtn">Back</button>
+        <button class="btn ghost" id="shareBtn">Share</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const enterBtn = document.getElementById('enterBtn');
+    const card = document.getElementById('card');
+    const hearts = document.getElementById('hearts');
+    const gates = document.getElementById('gates');
+    const modal = document.getElementById('modal');
+    const msg = document.getElementById('msg');
+    const sub = document.getElementById('sub');
+    const againBtn = document.getElementById('againBtn');
+    const shareBtn = document.getElementById('shareBtn');
+
+    // Create a burst of floating hearts
+    function burstHearts() {
+      const count = 40;
+      const rect = card.getBoundingClientRect();
+      for (let i = 0; i < count; i++) {
+        const h = document.createElement('div');
+        h.className = 'heart';
+        const size = 10 + Math.random() * 18;
+        h.style.width = size + 'px';
+        h.style.height = size + 'px';
+        h.style.left = Math.random() * rect.width + 'px';
+        h.style.bottom = -20 + Math.random() * 20 + 'px';
+        h.style.animationDuration = (4 + Math.random() * 3) + 's';
+        h.style.opacity = 0;
+        hearts.appendChild(h);
+        setTimeout(() => h.remove(), 8000);
+      }
+    }
+
+    enterBtn.addEventListener('click', () => {
+      card.classList.add('show-hearts');
+      burstHearts();
+      enterBtn.disabled = true;
+      enterBtn.textContent = 'Gate Opening…';
+      // After a short delay, show gates
+      setTimeout(() => {
+        document.querySelector('.wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('show-gates');
+        gates.focus?.();
+      }, 900);
+    });
+
+    // Handle gate selection
+    gates.addEventListener('click', (e) => {
+      const gate = e.target.closest('.gate');
+      if (!gate) return;
+      const choice = gate.dataset.choice;
+      let text = '';
+      if (choice === 'red') {
+        text = "You soo pretty, uh shouldn't be this good ✨";
+      } else {
+        text = "Aww, you are cute 💖";
+      }
+      msg.textContent = text;
+      sub.textContent = choice === 'red' ? '– Chose the RED gate –' : '– Chose the BLUE gate –';
+      modal.classList.add('show');
+    });
+
+    againBtn.addEventListener('click', () => {
+      modal.classList.remove('show');
+      // allow choosing again
+    });
+
+    // Simple share (uses native Web Share if available)
+    shareBtn.addEventListener('click', async () => {
+      const shareData = { title: document.title, text: 'Pick a gate →', url: location.href };
+      if (navigator.share) {
+        try { await navigator.share(shareData); } catch (e) { /* cancelled */ }
+      } else {
+        try {
+          await navigator.clipboard.writeText(location.href);
+          shareBtn.textContent = 'Link Copied!';
+          setTimeout(() => (shareBtn.textContent = 'Share'), 1500);
+        } catch (e) {
+          alert('Link: ' + location.href);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
